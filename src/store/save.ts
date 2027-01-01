@@ -70,6 +70,8 @@ export interface SaveData {
   epoch?: string;
   /** When the hero was last changed (the newest one wins when devices sync). */
   heroAt?: string;
+  /** Your place on the leaderboard: a public id and the secret only your devices know (absent: not taking part). */
+  board?: { id: string; secret: string };
   /** Games already sent to the Repertoire app (by id). */
   sent?: string[];
 }
@@ -143,7 +145,7 @@ function addPuzzles(list: Puzzle[], add: Puzzle[], log: Record<string, PuzzleTry
 const db = typeof indexedDB !== 'undefined' ? createStore('pawnquest', 'save') : undefined;
 const KEY = 'save-v1';
 
-const pickSave = (s: Store): SaveData => ({ version: 1, rating: s.rating, peak: s.peak, xp: s.xp, history: s.history, active: s.active, settings: s.settings, reviews: s.reviews, hero: s.hero, puzzles: s.puzzles, puzzleLog: s.puzzleLog, epoch: s.epoch, heroAt: s.heroAt, sent: s.sent });
+const pickSave = (s: Store): SaveData => ({ version: 1, rating: s.rating, peak: s.peak, xp: s.xp, history: s.history, active: s.active, settings: s.settings, reviews: s.reviews, hero: s.hero, puzzles: s.puzzles, puzzleLog: s.puzzleLog, epoch: s.epoch, heroAt: s.heroAt, sent: s.sent, board: s.board });
 
 /** What the unlocks are computed from. */
 export const progressOf = (s: Pick<SaveData, 'history' | 'peak'> & { puzzleLog?: Record<string, PuzzleTry> }): Progress => ({
@@ -306,7 +308,8 @@ export function parseSave(json: string): SaveData {
 }
 
 export function exportSave(): string {
-  return JSON.stringify(pickSave(useSave.getState()), null, 1);
+  // Without the leaderboard secret: whoever loads a shared save file must not play on under your name.
+  return JSON.stringify({ ...pickSave(useSave.getState()), board: undefined }, null, 1);
 }
 
 // ---- persistence: load once, then write every change right away (coalesced per tick) and when the page hides ----

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Side } from '../game/chess';
 
-export type Screen = 'map' | 'prematch' | 'battle' | 'result' | 'heroes' | 'hero' | 'create' | 'profile' | 'review' | 'puzzle';
+export type Screen = 'map' | 'prematch' | 'battle' | 'result' | 'heroes' | 'hero' | 'create' | 'profile' | 'review' | 'puzzle' | 'ranking';
 
 export interface Matchup {
   characterId: string;

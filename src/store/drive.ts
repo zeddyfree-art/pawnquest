@@ -223,6 +223,7 @@ const synced = (s: SyncedSave): SyncedSave => ({
   epoch: s.epoch,
   heroAt: s.heroAt,
   sent: s.sent,
+  board: s.board,
 });
 const serialize = (s: SyncedSave) => JSON.stringify(synced(s));
 

@@ -74,4 +74,12 @@ describe('mergeSaves', () => {
     expect(Object.keys(m.puzzleLog).sort()).toEqual(['p1', 'p2']);
     expect(m.xp).toBe(2 * XP.puzzle);
   });
+
+  it('ends with one leaderboard entry for both devices', () => {
+    const a = { id: 'a', secret: '1' };
+    const b = { id: 'b', secret: '2' };
+    expect(mergeSaves(save([]), save([], { board: b })).board).toEqual(b);
+    expect(mergeSaves(save([], { board: a }), save([])).board).toEqual(a);
+    expect(mergeSaves(save([], { board: a }), save([], { epoch: '2026-11-01' })).board).toEqual(a);
+  });
 });
