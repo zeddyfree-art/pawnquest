@@ -12,6 +12,28 @@ async function move(page: Page, from: string, to: string) {
   await page.mouse.click(at(to).x, at(to).y);
 }
 
+/** Plays some legal move for White: selects pieces until one has somewhere to go. */
+async function anyMove(page: Page) {
+  const board = page.locator('.board-wrap cg-board');
+  const centre = (b: { x: number; y: number; width: number; height: number }) => [b.x + b.width / 2, b.y + b.height / 2] as const;
+  // Measured first: selecting a piece changes the elements on the board (the ghost of a dragged piece has no box).
+  const pieces = await Promise.all((await board.locator('piece.white:not(.fading, .ghost)').all()).map((p) => p.boundingBox()));
+  for (const box of pieces) {
+    if (!box) continue;
+    await page.mouse.click(...centre(box));
+    const dest = await board.evaluate(async (el) => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      // Chessground keeps hidden squares (without a size) to use again later.
+      const b = [...el.querySelectorAll('square.move-dest')].map((q) => q.getBoundingClientRect()).find((r) => r.width > 0);
+      return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+    });
+    if (!dest) continue;
+    await page.mouse.click(...centre(dest));
+    return;
+  }
+  throw new Error('No legal move found');
+}
+
 // Installing and starting offline. A persistent profile, because Chrome never offers to install in a private
 // (incognito) window, which is what a normal test context is.
 test('Pawnquest can be installed and starts without a network', async ({ baseURL }, info) => {
@@ -58,11 +80,13 @@ test('Pawnquest can be installed and starts without a network', async ({ baseURL
   await expect(page.locator('.hud-rating')).toHaveText(/600/);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(hint).toHaveText('Your move', { timeout: 60_000 });
-  // Odd moves, so the replies come from Maia rather than an opening book.
-  for (const [from, to] of [['a2', 'a3'], ['h2', 'h3'], ['a3', 'a4']]) {
-    await move(page, from, to);
-    await expect(hint).not.toHaveText('Your move');
-    await expect(hint).toHaveText('Your move', { timeout: 60_000 });
+  // Three more moves. The opponent's replies differ every time (it may give check, or even mate), so any legal move
+  // will do, and the fight may end early.
+  const ended = page.locator('.result');
+  for (let i = 0; i < 3 && !(await ended.count()); i++) {
+    await anyMove(page);
+    await expect(hint.filter({ hasText: 'Your move' })).toHaveCount(0);
+    await expect(hint.filter({ hasText: 'Your move' }).or(ended)).toBeVisible({ timeout: 60_000 });
   }
   const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)))).flat());
   expect(cached.some((u) => u.endsWith('.wasm'))).toBe(true);
