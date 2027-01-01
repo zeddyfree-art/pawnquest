@@ -82,7 +82,7 @@ All art is drawn in code (`src/ui/pieces.ts`, `boards.ts`, `scene.ts`, `portrait
   drawn in code.
 
 - **Ranking** (v0.11): an opt-in leaderboard to compare ratings with friends, on a small Cloudflare Worker
-  ([worker/README.md](worker/README.md) has the one-time setup; the tab stays hidden until then). In a fight, every
+  ([worker/README.md](worker/README.md) has the one-time setup; a build without its address hides the tab). In a fight, every
   taken piece is now shown, on a line of its own. The Profile screen links to
   [Repertoire 2](https://zeddyfree-art.github.io/repertoire2/).
 
