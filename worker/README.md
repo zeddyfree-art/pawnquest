@@ -13,10 +13,10 @@ Ratings are worked out in the player's browser, so someone technical could fake 
    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. **Actions → Deploy leaderboard → Run workflow**. Its log ends with the address, like
    `https://pawnquest-leaderboard.<your-name>.workers.dev`.
-4. Same settings page, tab **Variables**: add `LEADERBOARD_URL` with that address.
-5. **Actions → Build & deploy → Run workflow** on the default branch. The Ranking tab is there once it is done.
+4. The address of this repository's own board is in `.github/workflows/deploy.yml`. For another one, add a
+   `LEADERBOARD_URL` **variable** on the same settings page and run **Build & deploy** again.
 
-Or from a computer: `cd worker && npm ci && npx wrangler login && npm run deploy`, then steps 4 and 5.
+Or from a computer: `cd worker && npm ci && npx wrangler login && npm run deploy`, then step 4.
 
 ## Developing
 

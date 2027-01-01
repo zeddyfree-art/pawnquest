@@ -40,14 +40,14 @@ jobs:
           key: maia3-79m-${{ hashFiles('scripts/fetch-models.mjs') }}
       - run: pip install -r tools/models/requirements.txt
       - run: npm run fetch-models
-      # The leaderboard's address (Settings → Secrets and variables → Actions → Variables); without it the tab stays hidden.
+      # The leaderboard's address (a repository variable LEADERBOARD_URL replaces it); a build without one has no Ranking tab.
       - run: npm run build
         env:
-          VITE_LEADERBOARD_URL: ${{ vars.LEADERBOARD_URL }}
+          VITE_LEADERBOARD_URL: ${{ vars.LEADERBOARD_URL || 'https://pawnquest-leaderboard.zeddyfree.workers.dev' }}
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
         env:
-          VITE_LEADERBOARD_URL: ${{ vars.LEADERBOARD_URL }}
+          VITE_LEADERBOARD_URL: ${{ vars.LEADERBOARD_URL || 'https://pawnquest-leaderboard.zeddyfree.workers.dev' }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
