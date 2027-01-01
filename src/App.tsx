@@ -10,6 +10,7 @@ import { MapScreen } from './ui/screens/MapScreen';
 import { PreMatch } from './ui/screens/PreMatch';
 import { ProfileScreen } from './ui/screens/ProfileScreen';
 import { ResultScreen } from './ui/screens/ResultScreen';
+import { RankingScreen } from './ui/screens/RankingScreen';
 import { ReviewScreen } from './ui/screens/ReviewScreen';
 import { PuzzleScreen } from './ui/screens/PuzzleScreen';
 import { CreateHero } from './ui/screens/CreateHero';
@@ -19,12 +20,14 @@ import { PlayDock } from './ui/PlayDock';
 import { characterById } from './data/characters';
 import { refreshMusic, setTrack } from './ui/music';
 import { startAutoReview } from './review/reviewer';
+import { initLeaderboard, LEADERBOARD_URL } from './store/leaderboard';
 import { initDrive } from './store/drive';
 import { SyncChip } from './ui/SyncChip';
 
 const TABS: { screen: Screen; label: string }[] = [
   { screen: 'map', label: 'Map' },
   { screen: 'heroes', label: 'Rivals' },
+  ...(LEADERBOARD_URL ? [{ screen: 'ranking' as const, label: 'Ranking' }] : []),
   { screen: 'hero', label: 'Hero' },
   { screen: 'profile', label: 'Profile' },
 ];
@@ -43,6 +46,7 @@ export function App() {
     void loadSave().then(() => {
       startAutoReview();
       initDrive();
+      initLeaderboard();
     });
     initUpdateCheck();
   }, []);
@@ -90,15 +94,16 @@ export function App() {
         {screen === 'battle' && <Battle />}
         {screen === 'result' && <ResultScreen />}
         {screen === 'heroes' && <HeroesScreen />}
+        {screen === 'ranking' && <RankingScreen />}
         {screen === 'profile' && <ProfileScreen />}
         {screen === 'hero' && <HeroScreen />}
         {screen === 'create' && <CreateHero />}
         {screen === 'review' && <ReviewScreen />}
         {screen === 'puzzle' && <PuzzleScreen />}
       </main>
-      {['map', 'heroes', 'hero', 'profile'].includes(screen) && <PlayDock />}
+      {['map', 'heroes', 'ranking', 'hero', 'profile'].includes(screen) && <PlayDock />}
       {!inFight && screen !== 'prematch' && screen !== 'create' && (
-        <nav className="tabs" aria-label="Main">
+        <nav className={`tabs${TABS.length > 4 ? ' five' : ''}`} aria-label="Main">
           {TABS.map((t) => (
             <button key={t.screen} className={screen === t.screen ? 'on' : ''} aria-current={screen === t.screen ? 'page' : undefined} onClick={() => go(t.screen)}>
               {t.label}

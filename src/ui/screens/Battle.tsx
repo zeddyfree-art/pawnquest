@@ -6,7 +6,7 @@ import { CLOCK } from '../../config';
 import { characterById, REACTIONS, type Character } from '../../data/characters';
 import { acceptsDraw, chooseBotMove, shouldResign, thinkTimeMs } from '../../engine/botPlayer';
 import { loadModel, maiaPredict, MODELS, useMaia } from '../../engine/maia';
-import { materialDiff, materialBalance, needsPromotion, other, replay, uciFromBoard, type Side } from '../../game/chess';
+import { materialBalance, needsPromotion, other, replay, uciFromBoard, type Side } from '../../game/chess';
 import { flagged, press, runFor, showTime, stop, timeLeft } from '../../game/clock';
 import { boardResult, timeoutResult, type Result } from '../../game/rules';
 import { useSave } from '../../store/save';
@@ -228,7 +228,6 @@ export function Battle() {
   };
 
   const balance = materialBalance(r.pos) * (playerSide === 'white' ? 1 : -1);
-  const ahead = materialDiff(r.pos);
   const clockOf = (side: Side) => timeLeft(active.clock, side, now);
   const loadingText =
     modelStatus === 'downloading' ? `Summoning your opponent… ${progress}%` : 'Summoning your opponent…';
@@ -240,16 +239,18 @@ export function Battle() {
         <Portrait character={c} size={44} mood={mood} />
         {bubble && ready ? (
           <p className="bubble speech" aria-live="polite" onClick={() => setBubble('')}>
-            {bubble}
+            <span>{bubble}</span>
           </p>
         ) : (
           <div className="fighter-info">
             <b>{c.name}</b>
             <small>{c.rating}</small>
-            <Material roles={ahead[botSide]} color={playerSide} plus={-balance} />
           </div>
         )}
         <span className={`clock${active.clock.running === botSide ? ' running' : ''}${clockOf(botSide) < 30_000 ? ' low' : ''}`}>{showTime(clockOf(botSide))}</span>
+        <div className="fighter-row">
+          <Material roles={r.taken[botSide]} color={playerSide} plus={-balance} />
+        </div>
       </div>
 
       <div className={`board-wrap board-theme-${themeSetting === 'region' ? REGION_BOARD[c.world] : themeSetting}${shake ? ' shake' : ''}`}>
@@ -302,10 +303,12 @@ export function Battle() {
             {rating}
             {hero?.title && TITLES[hero.title] ? ` · ${TITLES[hero.title]}` : ''}
           </small>
-          <Material roles={ahead[playerSide]} color={botSide} plus={balance} />
         </div>
-        <span className="turn-hint">{ready ? (playerTurn ? 'Your move' : 'Thinking…') : ''}</span>
         <span className={`clock${active.clock.running === playerSide ? ' running' : ''}${clockOf(playerSide) < 30_000 ? ' low' : ''}`}>{showTime(clockOf(playerSide))}</span>
+        <div className="fighter-row">
+          <Material roles={r.taken[playerSide]} color={botSide} plus={balance} />
+          <span className="turn-hint">{ready ? (playerTurn ? 'Your move' : 'Thinking…') : ''}</span>
+        </div>
       </div>
 
       <div className="battle-actions">

@@ -1,0 +1,14 @@
+{
+  "name": "pawnquest-leaderboard",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "typecheck": "wrangler types --include-env=false && tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -41,6 +41,8 @@ export function uciOf(pos: Chess, move: NormalMove): string {
   return makeSquare(move.from) + makeSquare(to) + (move.promotion ? move.promotion[0] === 'k' ? 'n' : move.promotion[0] : '');
 }
 
+const ORDER: Role[] = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
+
 export interface Replay {
   pos: Chess;
   fens: string[];
@@ -49,6 +51,8 @@ export interface Replay {
   keys: string[];
   /** From/to squares of the last move, for highlighting. */
   lastMove: [string, string] | null;
+  /** Every piece each side has taken, most valuable first. */
+  taken: Record<Side, Role[]>;
 }
 
 /** Replays standard UCI moves; throws on an illegal move (stored games are always legal). */
@@ -58,16 +62,28 @@ export function replay(moves: readonly string[], startFen = START_FEN): Replay {
   const keys = [repetitionKey(pos)];
   const sans: string[] = [];
   let lastMove: [string, string] | null = null;
+  const taken: Record<Side, Role[]> = { white: [], black: [] };
   for (const uci of moves) {
     const move = moveFromUci(pos, uci);
     if (!move || !pos.isLegal(move)) throw new Error(`Illegal move ${uci} at ${fenOf(pos)}`);
     sans.push(makeSan(pos, move));
+    const victim = capturedRole(pos, move);
+    if (victim) taken[pos.turn].push(victim);
     pos.play(move);
     fens.push(fenOf(pos));
     keys.push(repetitionKey(pos));
     lastMove = [uci.slice(0, 2), uci.slice(2, 4)];
   }
-  return { pos, fens, sans, keys, lastMove };
+  for (const side of ['white', 'black'] as const) taken[side].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  return { pos, fens, sans, keys, lastMove, taken };
+}
+
+/** The piece a legal move takes, en passant included (castling, stored as king takes own rook, takes nothing). */
+function capturedRole(pos: Chess, move: Move): Role | undefined {
+  if (!('from' in move)) return undefined;
+  const target = pos.board.get(move.to);
+  if (target) return target.color === pos.turn ? undefined : target.role;
+  return pos.board.get(move.from)?.role === 'pawn' && (move.from & 7) !== (move.to & 7) ? 'pawn' : undefined;
 }
 
 export function legalUcis(pos: Chess): string[] {
@@ -125,15 +141,4 @@ export function materialBalance(pos: Chess): number {
   const b = pos.board;
   const pawns = (s: Side) => b.pawn.intersect(b[s]).size();
   return pieceMaterial(pos, 'white') + pawns('white') - pieceMaterial(pos, 'black') - pawns('black');
-}
-
-const ORDER: Role[] = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
-
-/** As on Lichess: per kind of piece, the ones a side has more of than the other (trades cancel out), most
- * valuable first. A promoted queen counts as a queen. */
-export function materialDiff(pos: Chess): Record<Side, Role[]> {
-  const b = pos.board;
-  const n = (role: Role, side: Side) => b[role].intersect(b[side]).size();
-  const up = (side: Side, them: Side) => ORDER.flatMap((role) => Array<Role>(Math.max(0, n(role, side) - n(role, them))).fill(role));
-  return { white: up('white', 'black'), black: up('black', 'white') };
 }

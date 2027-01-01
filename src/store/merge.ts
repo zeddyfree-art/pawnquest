@@ -47,9 +47,12 @@ function mergeLog(a: Record<string, PuzzleTry>, b: Record<string, PuzzleTry>): R
   return out;
 }
 
+/** One leaderboard entry per player: a device that has not joined takes the other's. */
+const board = (local: SyncedSave, remote: SyncedSave) => (remote.board || local.board ? { board: remote.board ?? local.board } : {});
+
 export function mergeSaves<T extends SyncedSave>(local: T, remote: SyncedSave): T {
   // A newer start (Start over, a loaded save file) replaces the other side.
-  if ((remote.epoch ?? '') > (local.epoch ?? '')) return { ...local, ...remote };
+  if ((remote.epoch ?? '') > (local.epoch ?? '')) return { ...local, ...remote, ...board(local, remote) };
   if ((local.epoch ?? '') > (remote.epoch ?? '')) return local;
 
   // Games: everything from both, in order. Where the order changes, the ratings are replayed from there.
@@ -93,6 +96,7 @@ export function mergeSaves<T extends SyncedSave>(local: T, remote: SyncedSave): 
     heroAt,
     puzzles: [...local.puzzles, ...remote.puzzles.filter((p) => !puzzleIds.has(p.id))],
     puzzleLog: mergeLog(local.puzzleLog, remote.puzzleLog),
+    ...board(local, remote),
     ...(local.sent || remote.sent ? { sent: [...new Set([...(local.sent ?? []), ...(remote.sent ?? [])])] } : {}),
   };
 }

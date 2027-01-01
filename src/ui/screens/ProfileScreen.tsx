@@ -7,6 +7,8 @@ import { characterById } from '../../data/characters';
 import { useNav } from '../nav';
 import { mistakePatterns, phaseAdvice } from '../../review/patterns';
 
+const REPERTOIRE_URL = 'https://zeddyfree-art.github.io/repertoire2/';
+
 function RatingChart({ points }: { points: number[] }) {
   if (points.length < 2) return <p className="muted">Your rating graph appears after your first games.</p>;
   const W = 320;
@@ -124,6 +126,15 @@ export function ProfileScreen() {
             {pat.weakPhase && <p className="phase-advice">{phaseAdvice(pat.weakPhase)}</p>}
           </>
         )}
+      </div>
+      <div className="panel">
+        <h2>Train your openings</h2>
+        <p className="muted">Build, check and practise your own opening repertoire in Repertoire 2, the free companion app.</p>
+        <div className="actions left">
+          <a className="btn primary" href={REPERTOIRE_URL} target="_blank" rel="noreferrer">
+            Open Repertoire 2
+          </a>
+        </div>
       </div>
       <div className="panel puzzle-book">
         <h2>Puzzle book</h2>
@@ -300,9 +311,10 @@ function DrivePanel() {
       <p className="muted">
         Sign in with the same Google account on your phone and your computer to play on with one progress everywhere: games, rating, XP, your hero and
         your puzzle book are merged and kept in sync. Your games also go to the{' '}
-        <a href="https://zeddyfree-art.github.io/chess/" target="_blank" rel="noreferrer">
-          Repertoire app
-        </a>
+        <a href={REPERTOIRE_URL} target="_blank" rel="noreferrer">
+          Repertoire 2
+        </a>{' '}
+        app
         , tagged Pawnquest. Pawnquest only sees the files it made itself, nothing else in your Drive.
       </p>
       {connected && (

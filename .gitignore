@@ -8,3 +8,5 @@ playwright-report
 *.local
 .cache
 public/stockfish
+worker/worker-configuration.d.ts
+.wrangler

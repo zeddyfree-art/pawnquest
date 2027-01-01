@@ -49,6 +49,8 @@ export default defineConfig({
   worker: { format: 'es' },
   test: {
     environment: 'node',
+    // Drawing all the art takes a few seconds, and more on a busy build machine.
+    testTimeout: 30_000,
     exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 });

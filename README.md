@@ -2,7 +2,8 @@
 
 Climb a ladder of pixel-art RPG characters, each a human-like chess bot (Maia-3) at a fixed rating, from
 Straw Sam the Training Dummy (400) to the Necromancer King (2500). Free, open source, and everything runs on
-your device: no account, no tracking, your progress stays in your browser (with a save file to export).
+your device: no account, no tracking, your progress stays in your browser (with a save file to export), unless you choose to
+join the ranking or sync with Google Drive.
 
 Status: **v0.6: music**. See [docs/brief.md](docs/brief.md) for the plan and
 [docs/phase0-concept.md](docs/phase0-concept.md) for how the bots work and how they were measured.
@@ -79,6 +80,11 @@ All art is drawn in code (`src/ui/pieces.ts`, `boards.ts`, `scene.ts`, `portrait
   icon, made with an image generator from the project's prompts and its code-drawn art as reference
   (`public/art/`, see its CREDITS.md). `tools/art/process.py` prepares new images; anything without art is still
   drawn in code.
+
+- **Ranking** (v0.11): an opt-in leaderboard to compare ratings with friends, on a small Cloudflare Worker
+  ([worker/README.md](worker/README.md) has the one-time setup; the tab stays hidden until then). In a fight, every
+  taken piece is now shown, on a line of its own. The Profile screen links to
+  [Repertoire 2](https://zeddyfree-art.github.io/repertoire2/).
 
 ## Install as an app
 

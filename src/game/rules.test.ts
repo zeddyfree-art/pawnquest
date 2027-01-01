@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { posFromFen, replay, sanToUci, START_FEN, uciFromBoard, legalUcis, materialDiff } from './chess';
+import { posFromFen, replay, sanToUci, START_FEN, uciFromBoard, legalUcis } from './chess';
 import { boardResult, timeoutResult } from './rules';
 
 function line(sans: string): string[] {
@@ -43,12 +43,13 @@ describe('moves', () => {
   });
 });
 
-describe('material difference', () => {
-  it('shows only what a side is up: trades cancel out, a promoted queen counts as a queen', () => {
-    expect(materialDiff(posFromFen(START_FEN))).toEqual({ white: [], black: [] });
-    // White: rook, bishop, 7 pawns. Black: two rooks, 6 pawns.
-    expect(materialDiff(posFromFen('r3k2r/ppp2ppp/8/8/8/8/PPPP1PPP/R1B1K3 w - - 0 1'))).toEqual({ white: ['bishop', 'pawn'], black: ['rook'] });
-    // Two queens against one: one queen up.
-    expect(materialDiff(posFromFen('4k3/8/8/8/8/8/8/QQ2K2q w - - 0 1'))).toEqual({ white: ['queen'], black: [] });
+describe('taken pieces', () => {
+  it('lists every piece each side took, most valuable first, also after trades and en passant', () => {
+    expect(replay([]).taken).toEqual({ white: [], black: [] });
+    expect(replay(line('e4 d5 exd5 Qxd5 Nc3 Qxg2 Bxg2')).taken).toEqual({ white: ['queen', 'pawn'], black: ['pawn', 'pawn'] });
+    expect(replay(line('e4 a6 e5 d5 exd6')).taken).toEqual({ white: ['pawn'], black: [] });
+  });
+  it('castling takes nothing', () => {
+    expect(replay(line('e4 e5 Nf3 Nf6 Bc4 Bc5 O-O O-O')).taken).toEqual({ white: [], black: [] });
   });
 });
