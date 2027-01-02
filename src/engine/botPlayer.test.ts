@@ -47,14 +47,14 @@ describe('bot moves', () => {
     expect(m2?.source).toBe('maia');
     expect(legalUcis(replay(off).pos)).toContain(m2!.uci);
   });
-  it('think time stays inside the range and a small share of the clock', () => {
+  it('think time stays inside the range and openings stay quick', () => {
     const lich = characterById('lich')!;
     for (const r of [0.01, 0.5, 0.99]) {
-      const t = thinkTimeMs(lich, 15 * 60_000, 30, () => r);
+      const t = thinkTimeMs(lich, 30, () => r);
       expect(t).toBeGreaterThanOrEqual(5000);
       expect(t).toBeLessThanOrEqual(14000);
     }
-    expect(thinkTimeMs(lich, 20_000, 30, () => 0.5)).toBe(1000);
+    expect(thinkTimeMs(lich, 0, () => 0.01)).toBeLessThanOrEqual(6000);
   });
   it('resigns only from 1000 up, after several hopeless moves', () => {
     expect(shouldResign(characterById('pip')!, [0.01, 0.01, 0.01, 0.01])).toBe(false);

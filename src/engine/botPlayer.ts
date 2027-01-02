@@ -65,8 +65,8 @@ export async function chooseBotMove(c: Character, moves: string[], playerRating:
   return { uci: choice.uci, source: choice.random ? 'random' : 'maia', winChance: pred.winChance };
 }
 
-/** Fake think time in ms: log-normal inside the character's range, never more than a small share of its clock. */
-export function thinkTimeMs(c: Character, clockMs: number, ply: number, rand: () => number = Math.random): number {
+/** Fake think time in ms: log-normal inside the character's range. */
+export function thinkTimeMs(c: Character, ply: number, rand: () => number = Math.random): number {
   const [lo, hi] = c.think;
   // Box–Muller: a bell curve around the middle of the range on a log scale.
   const g = Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-6))) * Math.cos(2 * Math.PI * rand());
@@ -74,8 +74,7 @@ export function thinkTimeMs(c: Character, clockMs: number, ply: number, rand: ()
   let s = Math.exp(Math.log(mid) + g * (Math.log(hi / lo) / 4));
   s = Math.min(hi, Math.max(lo, s));
   if (ply < 8) s = Math.min(s, lo + 1); // opening moves come quickly
-  const cap = (clockMs / 1000) * BOT.maxClockShare;
-  return Math.round(1000 * Math.max(BOT.minThink, Math.min(s, cap)));
+  return Math.round(1000 * Math.max(BOT.minThink, s));
 }
 
 /** Resign after `resignMoves` own moves in a row with a hopeless position (never at the lowest ranks). */

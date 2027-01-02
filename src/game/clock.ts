@@ -1,10 +1,8 @@
-// A chess clock: minutes per side plus an increment per move, like on Lichess (from the repertoire app).
-// The clock of the side to move runs from the first move on; the increment is added after each move made on a
-// running clock. All times in milliseconds.
+// Only the human is timed. Keep both colour fields for compatibility with existing saves.
 import type { Side } from './chess';
 
 export interface TimeControl {
-  /** Minutes per side; 0 = no clock. */
+  /** Minutes for the player; 0 = no clock. */
   minutes: number;
   /** Seconds added after each move. */
   increment: number;
@@ -13,7 +11,7 @@ export interface TimeControl {
 export interface ClockState {
   white: number;
   black: number;
-  /** Whose clock runs (null before the first move and after the game). */
+  /** Player colour while running, null during bot turns or when stopped. */
   running: Side | null;
   /** When the running clock was last started. */
   since: number;
@@ -30,12 +28,16 @@ export function timeLeft(c: ClockState, side: Side, now: number): number {
   return c.running === side ? c[side] - (now - c.since) : c[side];
 }
 
-/** `mover` has made a move: their time is taken off (plus the increment back), and the other clock starts. */
-export function press(c: ClockState, mover: Side, now: number, incrementMs: number): ClockState {
-  const other: Side = mover === 'white' ? 'black' : 'white';
-  const wasRunning = c.running === mover;
-  const left = wasRunning ? c[mover] - (now - c.since) + incrementMs : c[mover];
-  return { ...c, [mover]: left, running: other, since: now };
+/** Bank a human move, then pause until the opponent replies. As before, the opening move is untimed. */
+export function playerMoved(c: ClockState, player: Side, now: number, incrementMs: number): ClockState {
+  const left = timeLeft(c, player, now);
+  const bonus = c.running === player && left > 0 ? incrementMs : 0;
+  return { ...c, [player]: left + bonus, running: null, since: now };
+}
+
+/** A save from an older version may have the bot clock running. Never resume that timer. */
+export function resumePlayerClock(c: ClockState, player: Side, now: number): ClockState {
+  return { ...c, running: c.running === player ? player : null, since: now };
 }
 
 /** Stops the clock (the game is over), keeping the time left. */
@@ -71,14 +73,3 @@ export const tcLabel = (tc: TimeControl | undefined) => (hasClock(tc) ? `${tc.mi
 
 /** As in PGN headers and on Lichess: seconds + increment ("300+3"). */
 export const tcPgn = (tc: TimeControl) => `${tc.minutes * 60}+${tc.increment}`;
-
-/** The clock of a game resumed after you were away (page reloaded or closed, another page visited). As on Lichess,
- *  your clock ran meanwhile; the opponent's did not (it would have replied at once). The time between coming back
- *  and the game being ready (loading the opponent) costs nobody anything. Clocks that had not started yet (before
- *  both sides moved) stay as they were. */
-export function resumedClock(c: ClockState, me: Side, savedAt: number, arrivedAt: number, now: number): ClockState {
-  if (!c.running) return c;
-  const opponent: Side = me === 'white' ? 'black' : 'white';
-  const away = Math.max(0, arrivedAt - savedAt);
-  return { ...c, [me]: timeLeft(c, me, savedAt) - away, [opponent]: timeLeft(c, opponent, savedAt), since: now };
-}

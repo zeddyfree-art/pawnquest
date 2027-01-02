@@ -14,7 +14,7 @@ Status: **v0.6: music**. See [docs/brief.md](docs/brief.md) for the plan and
   **Play** button that picks a fitting opponent (a bit above you, a bit below after three losses in a row, factions
   rotated, every third game the faction you score worst against, colours alternating).
 - **Pre-match card**: portrait, faction, taunt, risk skulls and exactly what a win, draw or loss does to your rating.
-- **Battle**: 15+10 clocks, pixel board and pieces, the opponent's speech bubble, resign, offer a draw, move list,
+- **Battle**: a player-only 15+10 clock, pixel board and pieces, the opponent's speech bubble, resign, offer a draw, move list,
   pause (the game waits for you, and your clock with it).
 - **Bots**: each plays its own opening book (hand-written, per the roster), then Maia-3 at its rating with its
   temperament; the lowest ranks blunder now and then; they think like humans, resign hopeless games (from 1000 up)
