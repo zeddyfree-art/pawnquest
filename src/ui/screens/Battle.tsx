@@ -1,5 +1,4 @@
-// The fight: the board, the opponent (who speaks in a bubble beside their portrait), you below, both clocks (15+10).
-// The bot thinks in the Maia worker; its fake think time comes off its own clock.
+// Only the player has a 15+10 clock. The Maia worker and reply delay run on untimed turns.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TITLES } from '../../data/titles';
 import { CLOCK } from '../../config';
@@ -7,7 +6,7 @@ import { characterById, REACTIONS, type Character } from '../../data/characters'
 import { acceptsDraw, chooseBotMove, shouldResign, thinkTimeMs } from '../../engine/botPlayer';
 import { loadModel, maiaPredict, MODELS, useMaia } from '../../engine/maia';
 import { materialBalance, needsPromotion, other, replay, uciFromBoard, type Side } from '../../game/chess';
-import { flagged, press, runFor, showTime, stop, timeLeft } from '../../game/clock';
+import { flagged, playerMoved, resumePlayerClock, runFor, showTime, stop, timeLeft } from '../../game/clock';
 import { boardResult, timeoutResult, type Result } from '../../game/rules';
 import { useSave } from '../../store/save';
 import { Board } from '../Board';
@@ -99,7 +98,7 @@ export function Battle() {
       .then(() => {
         if (!alive) return;
         const a = useSave.getState().active;
-        if (a?.clock.running) updateActive({ clock: { ...a.clock, since: Date.now() } });
+        if (a?.clock.running) updateActive({ clock: resumePlayerClock(a.clock, a.color, Date.now()) });
         setReady(true);
         if (!a?.moves.length) sfx.start();
       })
@@ -115,7 +114,7 @@ export function Battle() {
       const a = useSave.getState().active;
       if (!a?.clock.running) return;
       if (document.visibilityState === 'hidden') updateActive({ clock: runFor(stop(a.clock, Date.now()), a.clock.running, Date.now()) });
-      else updateActive({ clock: { ...a.clock, since: Date.now() } });
+      else updateActive({ clock: resumePlayerClock(a.clock, a.color, Date.now()) });
     };
     document.addEventListener('visibilitychange', onVis);
     return () => {
@@ -127,16 +126,17 @@ export function Battle() {
 
   // Clock tick and flag fall.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !playerTurn || r.pos.isEnd()) return;
     const t = setInterval(() => {
+      if (document.hidden) return;
       const n = Date.now();
       setNow(n);
       const a = useSave.getState().active;
       const side = a && flagged(a.clock, n);
-      if (a && side) finish(timeoutResult(replay(a.moves, a.startFen).pos, side));
+      if (a && side === a.color) finish(timeoutResult(replay(a.moves, a.startFen).pos, side));
     }, 200);
     return () => clearInterval(t);
-  }, [ready, finish]);
+  }, [ready, finish, playerTurn, r]);
 
   // The bot's turn.
   useEffect(() => {
@@ -158,15 +158,15 @@ export function Battle() {
           finish({ winner: playerSide, termination: 'resign' });
           return;
         }
-        const a0 = useSave.getState().active;
-        if (!a0) return;
-        const wait = thinkTimeMs(c, timeLeft(a0.clock, botSide, Date.now()), before.length) - (Date.now() - started);
+        const wait = thinkTimeMs(c, before.length) - (Date.now() - started);
         if (wait > 0) await sleep(wait);
         const a = useSave.getState().active;
         if (!a || a.id !== gameId || a.moves.length !== before.length || ended.current) return;
         const after = [...a.moves, bm.uci];
         const san = replay(after, a.startFen).sans[after.length - 1];
-        updateActive({ moves: after, clock: press(a.clock, botSide, Date.now(), INC), botWinChances: chances });
+        const repliedAt = Date.now();
+        setNow(repliedAt);
+        updateActive({ moves: after, clock: runFor(a.clock, playerSide, repliedAt), botWinChances: chances });
         effects(san);
         if (san.includes('+') || san.includes('#')) setBubble(line(c, 'check'));
         else if (san.includes('x') && Math.random() < 0.5) setBubble(line(c, 'capture'));
@@ -202,9 +202,14 @@ export function Battle() {
   const commit = (uci: string | null) => {
     const a = useSave.getState().active;
     if (!uci || !a || ended.current) return;
+    const playedAt = Date.now();
+    if (flagged(a.clock, playedAt) === playerSide) {
+      finish(timeoutResult(r.pos, playerSide));
+      return;
+    }
     const after = [...a.moves, uci];
     const san = replay(after, a.startFen).sans[after.length - 1];
-    updateActive({ moves: after, clock: press(a.clock, playerSide, Date.now(), INC) });
+    updateActive({ moves: after, clock: playerMoved(a.clock, playerSide, playedAt, INC) });
     effects(san);
     const end = boardResult(after, a.startFen);
     if (end) setTimeout(() => finish(end), 500);
@@ -228,7 +233,7 @@ export function Battle() {
   };
 
   const balance = materialBalance(r.pos) * (playerSide === 'white' ? 1 : -1);
-  const clockOf = (side: Side) => timeLeft(active.clock, side, now);
+  const remaining = timeLeft(active.clock, playerSide, Math.max(active.clock.since, now));
   const loadingText =
     modelStatus === 'downloading' ? `Summoning your opponent… ${progress}%` : 'Summoning your opponent…';
 
@@ -247,7 +252,6 @@ export function Battle() {
             <small>{c.rating}</small>
           </div>
         )}
-        <span className={`clock${active.clock.running === botSide ? ' running' : ''}${clockOf(botSide) < 30_000 ? ' low' : ''}`}>{showTime(clockOf(botSide))}</span>
         <div className="fighter-row">
           <Material roles={r.taken[botSide]} color={playerSide} plus={-balance} />
         </div>
@@ -304,7 +308,7 @@ export function Battle() {
             {hero?.title && TITLES[hero.title] ? ` · ${TITLES[hero.title]}` : ''}
           </small>
         </div>
-        <span className={`clock${active.clock.running === playerSide ? ' running' : ''}${clockOf(playerSide) < 30_000 ? ' low' : ''}`}>{showTime(clockOf(playerSide))}</span>
+        <span className={`clock${active.clock.running === playerSide ? ' running' : ''}${remaining < 30_000 ? ' low' : ''}`}>{showTime(remaining)}</span>
         <div className="fighter-row">
           <Material roles={r.taken[playerSide]} color={botSide} plus={balance} />
           <span className="turn-hint">{ready ? (playerTurn ? 'Your move' : 'Thinking…') : ''}</span>

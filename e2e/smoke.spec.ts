@@ -31,8 +31,12 @@ test('play a game against the auto-matched opponent, resign, and keep the rating
   await page.getByRole('button', { name: 'Fight!' }).click();
   const hint = page.locator('.turn-hint');
   await expect(hint).toHaveText('Your move', { timeout: 90_000 });
+  await expect(page.locator('.foe .clock')).toHaveCount(0);
+  await expect(page.locator('.me .clock')).toHaveText('15:00');
   await move(page, 'e2', 'e4');
   await expect(hint).not.toHaveText('Your move');
+  await expect(page.locator('.me .clock')).not.toHaveClass(/running/);
+  await expect(page.locator('.me .clock.running')).toBeVisible();
   await expect(hint).toHaveText('Your move');
   await page.getByRole('button', { name: 'Moves' }).click();
   await expect(page.locator('.move-list li')).toHaveCount(1);

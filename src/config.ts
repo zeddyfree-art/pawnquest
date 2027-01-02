@@ -11,7 +11,7 @@ export const RATING = {
 };
 
 export const CLOCK = {
-  /** Always 15+10 for both sides. */
+  /** 15+10 for the player only. */
   minutes: 15,
   incrementSeconds: 10,
 };
@@ -71,8 +71,6 @@ export type ModelId = '5m' | '79m';
 export const BOT = {
   /** Never think less than this, so a move never lands instantly (seconds). */
   minThink: 0.5,
-  /** Never spend more than this share of the remaining clock on one move. */
-  maxClockShare: 0.05,
   /** Resign when the bot's winning chance (Maia's value head) stays below this for `resignMoves` own moves. */
   resignWinChance: 0.03,
   resignMoves: 4,
